@@ -47,9 +47,10 @@ RESEND_API_KEY=...        # 发登录链接、团队邀请
 EMAIL_FROM=...
 ```
 
-**最简单**：直接用 Common Thread Donors 的 Supabase 项目。那边已有的 admin / coordinator
-账号马上就能登录 Inbox。也可以新建一个 Supabase 项目并执行 `supabase/migrations` 里的 SQL，
-然后在 SQL Editor 里把自己设成 owner：
+**推荐**：新建一个专用的 Supabase 项目，在 SQL Editor 里粘贴并运行 `supabase/setup.sql`
+（一次建好所有表，可重复运行），再在 Authentication → Users → Add user 建自己的账号
+（勾 Auto Confirm），然后把自己设成 owner。
+（也可以直接用 Common Thread Donors 的 Supabase 项目，那边已有的管理员能直接登录。）
 
 ```sql
 update public.profiles set role = 'owner'
