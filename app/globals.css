@@ -1,0 +1,264 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Common Thread Donors — embroidery.
+   linen #F6EFE2 (woven page) · fabric #FFFAF2 (cards) · warm ink #3C2A2A
+   thread red #C0485B (CTA fill, white text 4.86:1) · deep thread #A83A4D (red text, AA)
+   sage #8AA37F / #6B8A5E (decorative + large text) · sage text #4F6B45 (small text, AA)
+   mustard knot #E8B84A (decorative only) · muted #6B5450
+   The site is always light; the .dark class is kept for possible future use. */
+:root {
+  color-scheme: light;
+  --primary: #a83a4d; /* deep thread — links, small red text, checked states */
+  --primary-foreground: #ffffff;
+  --accent: #4f6b45; /* sage text — small labels */
+  --accent-foreground: #ffffff;
+  --background: #f6efe2; /* linen */
+  --foreground: #3c2a2a; /* warm ink */
+  --muted: #6b5450;
+  --muted-bg: #ede3d0; /* deeper linen */
+  --card: #fffaf2; /* fabric */
+  --border: #dccdb4;
+  --field: #8c7a70; /* form-control borders, 3:1 on fabric */
+  --ring: #a83a4d;
+  --destructive: #a1271b;
+  --destructive-soft: #fef3f2; /* error box background (solid: older phone browsers lack color-mix) */
+  --primary-soft: #f8e3e3;
+  --accent-soft: #fbefd2;
+  --thread: #c0485b;
+  --thread-deep: #a83a4d;
+  --sage: #8aa37f;
+  --sage-deep: #6b8a5e;
+  --sage-soft: #e6eddd;
+  --knot: #e8b84a;
+  --wood: #c99a62;
+  --wood-deep: #a4743f;
+  --ink: #3c2a2a;
+  --linen: #f6efe2;
+  --linen-deep: #ede3d0;
+  --fabric: #fffaf2;
+}
+
+.dark {
+  --primary: #f1a7b3;
+  --primary-foreground: #2a1c1c;
+  --accent: #b9cdae;
+  --accent-foreground: #2a1c1c;
+  --background: #2a1f1d;
+  --foreground: #f6efe2;
+  --muted: #cdbcb2;
+  --muted-bg: #33272a;
+  --card: #362a28;
+  --border: #4d3d3a;
+  --ring: #f1a7b3;
+  --destructive: #f97066;
+  --destructive-soft: #3a1714; /* error box background (solid: older phone browsers lack color-mix) */
+  --primary-soft: #4a2c31;
+  --accent-soft: #3f3527;
+}
+
+@theme inline {
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-bg: var(--muted-bg);
+  --color-card: var(--card);
+  --color-border: var(--border);
+  --color-field: var(--field);
+  --color-ring: var(--ring);
+  --color-destructive: var(--destructive);
+  --color-destructive-soft: var(--destructive-soft);
+  --color-primary-soft: var(--primary-soft);
+  --color-accent-soft: var(--accent-soft);
+  --color-thread: var(--thread);
+  --color-thread-deep: var(--thread-deep);
+  --color-sage: var(--sage);
+  --color-sage-deep: var(--sage-deep);
+  --color-sage-soft: var(--sage-soft);
+  --color-knot: var(--knot);
+  --color-ink: var(--ink);
+  --color-linen: var(--linen);
+  --color-linen-deep: var(--linen-deep);
+  --color-fabric: var(--fabric);
+  --font-sans: var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-lora), Georgia, ui-serif, serif;
+  --font-script: var(--font-pacifico), "Brush Script MT", cursive;
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    /* Linen: a faint woven grid, CSS only. */
+    background-color: var(--background);
+    background-image:
+      linear-gradient(rgba(120, 90, 60, 0.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(120, 90, 60, 0.06) 1px, transparent 1px);
+    background-size: 6px 6px;
+    color: var(--foreground);
+    font-family: var(--font-serif);
+    overflow-x: hidden;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-serif);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+  ::selection {
+    background: var(--thread);
+    color: #fff;
+  }
+  :focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 3px;
+  }
+}
+
+.prose-legal h2 {
+  @apply mt-10 mb-3 text-2xl;
+}
+.prose-legal p,
+.prose-legal li {
+  @apply mb-3 leading-relaxed;
+}
+.prose-legal ul {
+  @apply list-disc pl-6;
+}
+
+/* ---- Embroidery details --------------------------------------------------- */
+
+/* Small sans label above headings. */
+.thread-label {
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* Emphasised headline words: red thread with a dashed (stitched) underline. */
+.stitch-em {
+  color: var(--thread);
+  text-decoration-line: underline;
+  text-decoration-style: dashed;
+  text-decoration-thickness: 3px;
+  text-decoration-color: currentColor;
+  text-underline-offset: 0.2em;
+  text-decoration-skip-ink: none;
+}
+
+/* A dashed "stitch" outline sewn just inside the element's edge.
+   Colour via --stitch (defaults to currentColor), inset via --stitch-inset. */
+.stitched {
+  position: relative;
+  isolation: isolate;
+}
+.stitched::after {
+  content: "";
+  position: absolute;
+  inset: var(--stitch-inset, 6px);
+  border: var(--stitch-width, 2px) dashed var(--stitch, currentColor);
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+/* Fabric card: off-white with a stitched border. */
+.fabric-card {
+  background: var(--fabric);
+  border-radius: 1.4rem;
+  box-shadow:
+    0 1px 0 rgba(120, 90, 60, 0.08),
+    0 14px 30px -24px rgba(60, 42, 42, 0.45);
+  --stitch-inset: 10px;
+}
+
+/* Running stitch: a horizontal line of red dashes, like thread through cloth. */
+.running-stitch-x {
+  height: 3px;
+  border-radius: 3px;
+  background-image: repeating-linear-gradient(
+    90deg,
+    var(--stitch, var(--thread)) 0 14px,
+    transparent 14px 24px
+  );
+}
+.running-stitch-y {
+  width: 3px;
+  border-radius: 3px;
+  background-image: repeating-linear-gradient(
+    180deg,
+    var(--stitch, var(--thread)) 0 14px,
+    transparent 14px 24px
+  );
+}
+
+/* Stitched seam along the top edge of a band (e.g. the footer). */
+.seam-top {
+  position: relative;
+}
+.seam-top::before {
+  content: "";
+  position: absolute;
+  inset: 10px 0 auto;
+  height: 2px;
+  background-image: repeating-linear-gradient(
+    90deg,
+    var(--stitch, var(--thread)) 0 10px,
+    transparent 10px 18px
+  );
+}
+
+/* Stitched divider used between list rows. */
+.stitch-divide > * + * {
+  border-top: 2px dashed #cdb894;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Google Translate (language menu): hide its own toolbar and tooltips. */
+.goog-te-banner-frame,
+iframe.skiptranslate,
+#goog-gt-tt,
+.goog-te-balloon-frame,
+.goog-tooltip {
+  display: none !important;
+}
+body {
+  top: 0 !important;
+}
+.goog-text-highlight {
+  background: none !important;
+  box-shadow: none !important;
+}
+
+/* AI translation: hide the page until it's translated (max 3 s). */
+#site-content[data-translating] {
+  opacity: 0;
+  animation: gbc-reveal 0s 3s forwards;
+}
+@keyframes gbc-reveal {
+  to {
+    opacity: 1;
+  }
+}
