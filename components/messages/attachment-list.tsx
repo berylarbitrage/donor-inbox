@@ -1,8 +1,9 @@
 import { FileText } from "lucide-react";
+import { siteApi } from "@/config/sites";
 import { formatBytes, isPreviewableImage, type AttachmentInfo } from "@/lib/attachments";
 
 /** Attachments shown under a message: pictures as thumbnails, other files as links. */
-export function AttachmentList({ items }: { items: AttachmentInfo[] }) {
+export function AttachmentList({ items, siteKey }: { items: AttachmentInfo[]; siteKey: string }) {
   if (!items.length) return null;
   const pictures = items.filter((a) => isPreviewableImage(a.contentType));
   const files = items.filter((a) => !isPreviewableImage(a.contentType));
@@ -13,7 +14,7 @@ export function AttachmentList({ items }: { items: AttachmentInfo[] }) {
           {pictures.map((a) => (
             <li key={a.id}>
               <a
-                href={`/api/attachments/${a.id}`}
+                href={siteApi(siteKey, `/attachments/${a.id}`)}
                 target="_blank"
                 rel="noreferrer"
                 title={a.fileName}
@@ -21,7 +22,7 @@ export function AttachmentList({ items }: { items: AttachmentInfo[] }) {
               >
                 {/* eslint-disable-next-line @next/next/no-img-element -- served via a redirect to a signed URL */}
                 <img
-                  src={`/api/attachments/${a.id}`}
+                  src={siteApi(siteKey, `/attachments/${a.id}`)}
                   alt={a.fileName}
                   loading="lazy"
                   className="border-border size-28 rounded-xl border object-cover"
@@ -37,7 +38,7 @@ export function AttachmentList({ items }: { items: AttachmentInfo[] }) {
             <li key={a.id} className="flex items-center gap-2 text-sm">
               <FileText className="text-primary size-4 shrink-0" aria-hidden />
               <a
-                href={`/api/attachments/${a.id}`}
+                href={siteApi(siteKey, `/attachments/${a.id}`)}
                 target="_blank"
                 rel="noreferrer"
                 className="text-primary truncate underline"
@@ -47,7 +48,7 @@ export function AttachmentList({ items }: { items: AttachmentInfo[] }) {
               </a>
               <span className="text-muted text-xs">{formatBytes(a.sizeBytes)}</span>
               <a
-                href={`/api/attachments/${a.id}?download=1`}
+                href={siteApi(siteKey, `/attachments/${a.id}?download=1`)}
                 className="text-muted text-xs underline"
               >
                 Download

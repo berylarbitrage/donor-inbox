@@ -2,42 +2,38 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Common Thread Donors — embroidery.
-   linen #F6EFE2 (woven page) · fabric #FFFAF2 (cards) · warm ink #3C2A2A
-   thread red #C0485B (CTA fill, white text 4.86:1) · deep thread #A83A4D (red text, AA)
-   sage #8AA37F / #6B8A5E (decorative + large text) · sage text #4F6B45 (small text, AA)
-   mustard knot #E8B84A (decorative only) · muted #6B5450
-   The site is always light; the .dark class is kept for possible future use. */
+/* Donor Inbox — calm, neutral internal tool. Each donor site keeps its own
+   brand colour (config/sites.ts) for badges; the inbox itself stays slate. */
 :root {
   color-scheme: light;
-  --primary: #a83a4d; /* deep thread — links, small red text, checked states */
+  --primary: #2f4a7a; /* slate blue — links, active states */
   --primary-foreground: #ffffff;
-  --accent: #4f6b45; /* sage text — small labels */
+  --accent: #9a6700; /* amber — "needs attention" */
   --accent-foreground: #ffffff;
-  --background: #f6efe2; /* linen */
-  --foreground: #3c2a2a; /* warm ink */
-  --muted: #6b5450;
-  --muted-bg: #ede3d0; /* deeper linen */
-  --card: #fffaf2; /* fabric */
-  --border: #dccdb4;
-  --field: #8c7a70; /* form-control borders, 3:1 on fabric */
-  --ring: #a83a4d;
-  --destructive: #a1271b;
-  --destructive-soft: #fef3f2; /* error box background (solid: older phone browsers lack color-mix) */
-  --primary-soft: #f8e3e3;
-  --accent-soft: #fbefd2;
-  --thread: #c0485b;
-  --thread-deep: #a83a4d;
-  --sage: #8aa37f;
-  --sage-deep: #6b8a5e;
-  --sage-soft: #e6eddd;
-  --knot: #e8b84a;
-  --wood: #c99a62;
-  --wood-deep: #a4743f;
-  --ink: #3c2a2a;
-  --linen: #f6efe2;
-  --linen-deep: #ede3d0;
-  --fabric: #fffaf2;
+  --background: #f4f5f7;
+  --foreground: #1f2430;
+  --muted: #5b6272;
+  --muted-bg: #e9ebef;
+  --card: #ffffff;
+  --border: #d9dde4;
+  --field: #8a91a0;
+  --ring: #2f4a7a;
+  --destructive: #b42318;
+  --destructive-soft: #fef3f2;
+  --primary-soft: #e3eaf6;
+  --accent-soft: #fdf3dc;
+  --thread: #2f4a7a;
+  --thread-deep: #22375c;
+  --sage: #7d8796;
+  --sage-deep: #5b6272;
+  --sage-soft: #e9ebef;
+  --knot: #e0a400;
+  --wood: #a0a7b4;
+  --wood-deep: #7d8796;
+  --ink: #1f2430;
+  --linen: #f4f5f7;
+  --linen-deep: #e9ebef;
+  --fabric: #ffffff;
 }
 
 .dark {
@@ -86,8 +82,8 @@
   --color-linen-deep: var(--linen-deep);
   --color-fabric: var(--fabric);
   --font-sans: var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
-  --font-serif: var(--font-lora), Georgia, ui-serif, serif;
-  --font-script: var(--font-pacifico), "Brush Script MT", cursive;
+  --font-serif: var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
+  --font-script: var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
 }
 
 @layer base {

@@ -1,5 +1,4 @@
 {
-  "crons": [{ "path": "/api/cron/daily", "schedule": "0 14 * * *" }],
   "git": {
     "deploymentEnabled": {
       "claude/**": false

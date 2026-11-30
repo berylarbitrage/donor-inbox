@@ -21,9 +21,12 @@ export interface ThreadMessage {
 export function MessageThread({
   messages,
   viewer,
+  siteKey,
 }: {
   messages: ThreadMessage[];
   viewer: "admin" | "applicant";
+  /** Donor site the conversation belongs to (attachment links). */
+  siteKey: string;
 }) {
   if (!messages.length) {
     return <p className="text-muted text-sm">No messages yet.</p>;
@@ -56,11 +59,11 @@ export function MessageThread({
               <p className="whitespace-pre-wrap" data-private>
                 {m.body}
               </p>
-              <AttachmentList items={m.attachments ?? []} />
+              <AttachmentList items={m.attachments ?? []} siteKey={siteKey} />
               {viewer === "admin" && m.direction === "outbound" && m.email_status === "failed" && (
                 <p className="text-destructive mt-2 text-xs">
-                  Email not delivered{m.email_error ? `: ${m.email_error}` : ""}. Check
-                  /setup-check.
+                  Email not delivered{m.email_error ? `: ${m.email_error}` : ""}. Check the Sites
+                  page.
                 </p>
               )}
               {viewer === "admin" && m.direction === "outbound" && m.email_status === "sent" && (

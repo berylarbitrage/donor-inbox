@@ -1,5 +1,7 @@
 "use client";
 
+import { useSite } from "@/components/admin/site-context";
+import { siteApi } from "@/config/sites";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Textarea } from "@/components/ui/textarea";
@@ -7,6 +9,7 @@ import { Button } from "@/components/ui/button";
 
 export function NoteForm({ id }: { id: string }) {
   const router = useRouter();
+  const site = useSite();
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -15,7 +18,7 @@ export function NoteForm({ id }: { id: string }) {
     e.preventDefault();
     if (!note.trim()) return;
     setSaving(true);
-    const res = await fetch(`/api/admin/applications/${id}`, {
+    const res = await fetch(siteApi(site.key, `/applications/${id}`), {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ note }),

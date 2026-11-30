@@ -18,17 +18,19 @@ export interface LinkedAttachment {
  */
 export async function linkAttachments(
   db: SupabaseClient,
-  opts: { applicationId: string; userId: string; messageId: string; ids: string[] },
+  opts: { applicationId: string; userId: string | null; messageId: string; ids: string[] },
 ): Promise<LinkedAttachment[]> {
   const ids = [...new Set(opts.ids)].slice(0, ATTACHMENT_LIMITS.maxCount);
   if (!ids.length) return [];
-  const { data } = await db
+  let q = db
     .from("message_attachments")
     .select("id,file_name,content_type,size_bytes,storage_path")
     .in("id", ids)
     .eq("application_id", opts.applicationId)
-    .eq("uploaded_by", opts.userId)
     .is("message_id", null);
+  // Staff without an account in the site's project upload with uploaded_by = null.
+  q = opts.userId ? q.eq("uploaded_by", opts.userId) : q.is("uploaded_by", null);
+  const { data } = await q;
   const rows = (data ?? []) as LinkedAttachment[];
   if (rows.length) {
     await db

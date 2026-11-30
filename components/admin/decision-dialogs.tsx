@@ -8,15 +8,16 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { NativeSelect } from "@/components/ui/select";
 import { DECLINE_TEMPLATES } from "@/lib/messages/decline-templates";
-import { DEFAULT_NEXT_STEP_NOTE } from "@/lib/messages/next-step-note";
+import { nextStepNote } from "@/lib/messages/next-step-note";
 import { SCREENING_TEMPLATE } from "@/lib/messages/screening-template";
 import { fillTemplate } from "@/lib/messages/templates";
-import { SITE } from "@/config/site";
+import { siteApi } from "@/config/sites";
+import { useSite } from "@/components/admin/site-context";
 
 type Done = (msg: { ok: boolean; text: string }) => void;
 
-async function post(id: string, payload: unknown) {
-  const res = await fetch(`/api/admin/applications/${id}/decision`, {
+async function post(siteKey: string, id: string, payload: unknown) {
+  const res = await fetch(siteApi(siteKey, `/applications/${id}/decision`), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
@@ -77,6 +78,8 @@ export function NextStepButton({
   onDone?: Done;
 }) {
   const router = useRouter();
+  const site = useSite();
+  const DEFAULT_NEXT_STEP_NOTE = nextStepNote(site.name);
   const dialog = useRef<HTMLDialogElement>(null);
   const [note, setNote] = useState(DEFAULT_NEXT_STEP_NOTE);
   const [busy, setBusy] = useState(false);
@@ -85,7 +88,10 @@ export function NextStepButton({
   const send = async () => {
     setBusy(true);
     setError(null);
-    const { res, j } = await post(id, { decision: "next_step", note: note.trim() || undefined });
+    const { res, j } = await post(site.key, id, {
+      decision: "next_step",
+      note: note.trim() || undefined,
+    });
     setBusy(false);
     if (!res.ok) return setError(j.error ?? "Could not save. Please try again.");
     dialog.current?.close();
@@ -95,7 +101,7 @@ export function NextStepButton({
         ? { ok: true, text: `Registration link sent to ${email}.` }
         : {
             ok: false,
-            text: `Moved to next step, but the email failed${j.emailError ? `: ${j.emailError}` : ""}. Check /setup-check.`,
+            text: `Moved to next step, but the email failed${j.emailError ? `: ${j.emailError}` : ""}. Check the Sites page.`,
           },
     );
     router.refresh();
@@ -170,7 +176,8 @@ export function DeclineButton({
 }) {
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
-  const vars = { firstName, brand: SITE.brand };
+  const site = useSite();
+  const vars = { firstName, brand: site.name };
   const first = DECLINE_TEMPLATES[0]!;
   const [templateId, setTemplateId] = useState(first.id);
   const [subject, setSubject] = useState(fillTemplate(first.subject, vars));
@@ -189,7 +196,7 @@ export function DeclineButton({
   const send = async () => {
     setBusy(true);
     setError(null);
-    const { res, j } = await post(id, { decision: "decline", subject, body, sendEmail });
+    const { res, j } = await post(site.key, id, { decision: "decline", subject, body, sendEmail });
     setBusy(false);
     if (!res.ok) return setError(j.error ?? "Could not save. Please try again.");
     dialog.current?.close();
@@ -299,7 +306,8 @@ export function ScreeningButton({
 }) {
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
-  const vars = { firstName, brand: SITE.brand };
+  const site = useSite();
+  const vars = { firstName, brand: site.name };
   const [subject, setSubject] = useState(fillTemplate(SCREENING_TEMPLATE.subject, vars));
   const [body, setBody] = useState(fillTemplate(SCREENING_TEMPLATE.body, vars));
   const [sendEmail, setSendEmail] = useState(true);
@@ -309,7 +317,12 @@ export function ScreeningButton({
   const send = async () => {
     setBusy(true);
     setError(null);
-    const { res, j } = await post(id, { decision: "screening", subject, body, sendEmail });
+    const { res, j } = await post(site.key, id, {
+      decision: "screening",
+      subject,
+      body,
+      sendEmail,
+    });
     setBusy(false);
     if (!res.ok) return setError(j.error ?? "Could not save. Please try again.");
     dialog.current?.close();

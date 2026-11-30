@@ -46,7 +46,13 @@ export async function PATCH(req: Request, { params }: Ctx) {
     log.error("team role change failed", err);
     return errorJson("Could not change role.", 500);
   }
-  await audit(g.admin.user.id, "change_role", g.id, { role: body.data.role });
+  await audit(
+    null,
+    { userId: g.admin.user.id, email: g.admin.user.email ?? null, siteUserId: null },
+    "change_role",
+    g.id,
+    { role: body.data.role },
+  );
   return json({ ok: true });
 }
 
@@ -56,7 +62,13 @@ export async function DELETE(req: Request, { params }: Ctx) {
   if (!g.ok) return g.res;
   try {
     const result = await removeMember(g.id);
-    await audit(g.admin.user.id, "remove_member", g.id, { result });
+    await audit(
+      null,
+      { userId: g.admin.user.id, email: g.admin.user.email ?? null, siteUserId: null },
+      "remove_member",
+      g.id,
+      { result },
+    );
     return json({ ok: true, result });
   } catch (err) {
     log.error("team remove failed", err);

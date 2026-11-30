@@ -1,5 +1,7 @@
 "use client";
 
+import { useSite } from "@/components/admin/site-context";
+import { siteApi } from "@/config/sites";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { AlertTriangle, Send } from "lucide-react";
@@ -21,6 +23,7 @@ export function MessageComposer({
   vars: Record<string, string>;
 }) {
   const router = useRouter();
+  const site = useSite();
   const first = MESSAGE_TEMPLATES[0]!;
   const [templateId, setTemplateId] = useState(first.id);
   const [subject, setSubject] = useState(fillTemplate(first.subject, vars));
@@ -41,7 +44,7 @@ export function MessageComposer({
   const send = async () => {
     setSending(true);
     setStatus(null);
-    const res = await fetch(`/api/admin/applications/${id}/messages`, {
+    const res = await fetch(siteApi(site.key, `/applications/${id}/messages`), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ subject, body, attachmentIds: files.map((f) => f.id) }),

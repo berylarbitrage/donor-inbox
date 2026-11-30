@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { sitePath } from "@/config/sites";
 import { ChevronDown, UserRound } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { DefList } from "@/components/admin/field-value";
@@ -90,6 +91,7 @@ export function ApplicantCard({
   awaiting,
   canEdit,
   now,
+  siteKey,
 }: {
   r: ListRow;
   photoUrl: string | null;
@@ -98,6 +100,8 @@ export function ApplicantCard({
   awaiting: Awaiting | null;
   canEdit: boolean;
   now: Date;
+  /** Donor site this applicant belongs to. */
+  siteKey: string;
 }) {
   const name = `${r.first_name} ${r.last_name}`;
   const reasons = (r.fail_reasons ?? []).map((x) => FAIL_REASON_LABELS[x as FailReason] ?? x);
@@ -110,7 +114,7 @@ export function ApplicantCard({
     <li className="border-border bg-card rounded-2xl border p-4 shadow-sm">
       <div className="flex flex-wrap items-start gap-4">
         <Link
-          href={`/admin/applications/${r.id}`}
+          href={sitePath(siteKey, `/applications/${r.id}`)}
           className="bg-muted-bg relative block size-16 shrink-0 overflow-hidden rounded-xl"
           aria-label={`Open ${name}`}
         >
@@ -124,7 +128,7 @@ export function ApplicantCard({
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <Link
-              href={`/admin/applications/${r.id}`}
+              href={sitePath(siteKey, `/applications/${r.id}`)}
               className="text-primary text-lg font-semibold underline-offset-2 hover:underline"
             >
               {name}
@@ -139,7 +143,7 @@ export function ApplicantCard({
               <Badge tone="danger">Doesn&apos;t meet guidelines</Badge>
             )}
             {awaiting && (
-              <Link href={`/admin/applications/${r.id}#messages`}>
+              <Link href={sitePath(siteKey, `/applications/${r.id}#messages`)}>
                 <Badge tone="warn">
                   💬 Waiting for your reply · {waitingFor(awaiting.since, now)}
                 </Badge>
@@ -198,7 +202,7 @@ export function ApplicantCard({
             ]}
           />
           <Link
-            href={`/admin/applications/${r.id}`}
+            href={sitePath(siteKey, `/applications/${r.id}`)}
             className="text-primary mt-4 inline-block text-sm font-semibold underline"
           >
             Open full profile, photos & timeline →

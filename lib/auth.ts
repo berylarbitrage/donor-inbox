@@ -1,5 +1,8 @@
 import "server-only";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
+import type { User } from "@supabase/supabase-js";
+import { siteActorId, type Site } from "@/lib/sites";
+import type { Actor } from "@/lib/admin/audit";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/env";
 import { asRole, can, type Permission, type Role } from "@/lib/roles";
@@ -18,13 +21,6 @@ type Supa = Awaited<ReturnType<typeof createClient>>;
 export async function getRole(supabase: Supa, userId: string): Promise<Role> {
   const { data } = await supabase.from("profiles").select("role").eq("id", userId).maybeSingle();
   return asRole(data?.role);
-}
-
-/** For applicant pages: redirect to login when signed out. */
-export async function requireUser(next: string) {
-  const { supabase, user } = await getSessionUser();
-  if (!supabase || !user) redirect(`/portal/login?next=${encodeURIComponent(next)}`);
-  return { supabase, user };
 }
 
 /** Admin or owner (used for /setup-check). */
@@ -50,3 +46,12 @@ export async function requirePermission(perm: Permission) {
 
 /** For admin-area pages: any internal staff role (admin, coordinator, viewer). */
 export const requireStaff = () => requirePermission("view_applications");
+
+/** The signed-in inbox user as an audit/author actor for a donor site. */
+export async function actorFor(site: Site, user: User): Promise<Actor> {
+  return {
+    userId: user.id,
+    email: user.email ?? null,
+    siteUserId: await siteActorId(site, user.email),
+  };
+}

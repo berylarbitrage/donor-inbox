@@ -1,5 +1,7 @@
 "use client";
 
+import { useSite } from "@/components/admin/site-context";
+import { siteApi } from "@/config/sites";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { STATUSES, STATUS_LABELS, type Status } from "@/lib/admin/constants";
@@ -8,6 +10,7 @@ import { Button } from "@/components/ui/button";
 
 export function StatusForm({ id, status }: { id: string; status: Status }) {
   const router = useRouter();
+  const site = useSite();
   const [value, setValue] = useState<Status>(status);
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
@@ -15,7 +18,7 @@ export function StatusForm({ id, status }: { id: string; status: Status }) {
   const save = async () => {
     setSaving(true);
     setMsg(null);
-    const res = await fetch(`/api/admin/applications/${id}`, {
+    const res = await fetch(siteApi(site.key, `/applications/${id}`), {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ status: value }),

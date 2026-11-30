@@ -31,10 +31,16 @@ export async function POST(req: Request) {
         403,
       );
     const r = await inviteMember(body.data.email, body.data.role);
-    await audit(admin.user.id, "invite_member", r.userId, {
-      role: body.data.role,
-      email_sent: r.emailSent,
-    });
+    await audit(
+      null,
+      { userId: admin.user.id, email: admin.user.email ?? null, siteUserId: null },
+      "invite_member",
+      r.userId,
+      {
+        role: body.data.role,
+        email_sent: r.emailSent,
+      },
+    );
     return json({ ok: true, emailSent: r.emailSent, emailError: r.emailError });
   } catch (err) {
     log.error("team invite failed", err);

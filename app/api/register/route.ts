@@ -3,7 +3,6 @@ import { checkRateLimit, errorJson, json, parseBody } from "@/lib/api";
 import { consumeSetupToken, lookupSetupToken, passwordProblem } from "@/lib/account-setup";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { audit } from "@/lib/admin/audit";
 import { safeNext } from "@/lib/auth-links";
 import { log } from "@/lib/log";
 
@@ -33,6 +32,9 @@ export async function POST(req: Request) {
     );
   }
   const t = found.token;
+  // Applicant links belong to the donor sites; this inbox only handles team invitations.
+  if (t.purpose !== "team")
+    return errorJson("This link is invalid or has expired.", 410, { code: "invalid" });
   const problem = passwordProblem(body.data.password, t.email);
   if (problem) return errorJson(problem, 400, { code: "weak_password" });
 
@@ -46,7 +48,6 @@ export async function POST(req: Request) {
     return errorJson("Could not save your password. Please try again.", 500);
   }
   await consumeSetupToken(body.data.token);
-  await audit(t.userId, "account_registered", t.applicationId, { purpose: t.purpose });
 
   // Sign in on this browser (cookie session).
   const supabase = await createClient();
@@ -56,6 +57,5 @@ export async function POST(req: Request) {
   });
   if (signInErr) log.warn("register: auto sign-in failed", { code: signInErr.code });
 
-  const fallback = t.purpose === "applicant" ? "/portal/application" : "/admin";
-  return json({ ok: true, next: safeNext(t.nextPath, fallback), signedIn: !signInErr });
+  return json({ ok: true, next: safeNext(t.nextPath, "/admin"), signedIn: !signInErr });
 }

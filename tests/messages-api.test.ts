@@ -15,6 +15,13 @@ vi.mock("@/lib/supabase/server", () => ({
       from: db.from.bind(db),
     }),
 }));
+// Donor site "commonthread" -> the same fake DB.
+vi.mock("@/lib/sites", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@/lib/sites")>();
+  return { ...real, siteDb: () => db, siteActorId: async () => null };
+});
+process.env.SITE_COMMONTHREAD_SUPABASE_URL = "http://localhost:54321";
+process.env.SITE_COMMONTHREAD_SERVICE_ROLE_KEY = "service";
 vi.mock("@/lib/supabase/admin", () => ({
   createAdminClient: () => db,
   PHOTO_BUCKET: "donor-photos",
@@ -38,10 +45,9 @@ vi.mock("@/lib/email", () => ({
 process.env.NEXT_PUBLIC_SUPABASE_URL = "http://localhost:54321";
 process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "anon";
 process.env.SUPABASE_SERVICE_ROLE_KEY = "service";
-process.env.ADMIN_NOTIFY_EMAIL = "admin@example.com";
+process.env.SITE_COMMONTHREAD_REPLY_TO = "admin@example.com";
 
-const adminRoute = await import("@/app/api/admin/applications/[id]/messages/route");
-const portalRoute = await import("@/app/api/portal/messages/route");
+const adminRoute = await import("@/app/api/admin/s/[site]/applications/[id]/messages/route");
 
 const APP_ID = "22222222-2222-4222-8222-222222222222";
 let ip = 0;
@@ -52,7 +58,7 @@ const call = (fn: (r: Request, c: never) => Promise<Response>, method: string, b
       headers: { "content-type": "application/json", "x-forwarded-for": `10.3.0.${++ip}` },
       body: JSON.stringify(body),
     }),
-    { params: Promise.resolve({ id: APP_ID }) } as never,
+    { params: Promise.resolve({ site: "commonthread", id: APP_ID }) } as never,
   );
 
 beforeEach(() => {
@@ -100,7 +106,7 @@ describe("admin -> donor messages", () => {
   });
 
   it("stores, emails, audits, and moves a new application to contacted", async () => {
-    currentUser = { id: "admin-1" };
+    currentUser = { id: "admin-1", email: "a@x.com" };
     const res = await call(adminRoute.POST, "POST", { subject: "Call?", body: "Hi {firstName}!" });
     expect(await res.json()).toEqual({ ok: true });
     expect(db.tables.messages).toEqual([
@@ -108,9 +114,14 @@ describe("admin -> donor messages", () => {
         direction: "outbound",
         body: "Hi Jane!",
         email_status: "sent",
-        author_id: "admin-1",
+        author_id: null, // no account with this email in the site's project
       }),
     ]);
+    // ...so the audit log names the inbox user and points at the message.
+    expect(db.tables.audit_log![0]!.meta).toMatchObject({
+      by: "a@x.com",
+      message_id: db.tables.messages![0]!.id,
+    });
     expect(sent[0]).toMatchObject({
       to: "jane@example.com",
       subject: "Call?",
@@ -153,28 +164,5 @@ describe("admin -> donor messages", () => {
     expect(res.status).toBe(200);
     expect(db.tables.messages![0]!.no_reply_needed_at).toBeTruthy();
     expect(db.tables.audit_log![0]).toMatchObject({ action: "no_reply_needed" });
-  });
-});
-
-describe("donor -> coordinator replies", () => {
-  it("requires sign-in", async () => {
-    expect((await call(portalRoute.POST, "POST", { body: "hello" })).status).toBe(401);
-  });
-
-  it("stores the reply and emails the team the message itself", async () => {
-    currentUser = { id: "user-a" };
-    const res = await call(portalRoute.POST, "POST", { body: "I have a question about my cycle" });
-    expect(res.status).toBe(200);
-    expect(db.tables.messages![0]).toMatchObject({
-      direction: "inbound",
-      author_id: "user-a",
-      application_id: APP_ID,
-    });
-    expect(sent).toHaveLength(1);
-    expect(sent[0]).toMatchObject({
-      to: "admin@example.com",
-      subject: "New message from Jane D.",
-      body: "I have a question about my cycle",
-    });
   });
 });

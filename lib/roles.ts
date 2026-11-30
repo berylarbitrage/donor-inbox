@@ -15,7 +15,7 @@ export const ROLES = [
 export type Role = (typeof ROLES)[number];
 
 /** Roles that can be handed out from the Team page (never "owner"). */
-export const ASSIGNABLE_ROLES = ["admin", "coordinator", "viewer", "partner", "parent"] as const;
+export const ASSIGNABLE_ROLES = ["admin", "coordinator", "viewer"] as const;
 export type AssignableRole = (typeof ASSIGNABLE_ROLES)[number];
 
 export const ROLE_LABELS: Record<Role, string> = {
@@ -31,9 +31,7 @@ export const ROLE_LABELS: Record<Role, string> = {
 export const ROLE_DESCRIPTIONS: Record<AssignableRole, string> = {
   admin: "Everything, including export, deleting applicant data and managing the team.",
   coordinator: "Works applications: status, notes, messages, review. No export, delete or team.",
-  viewer: "Read-only access to applications and the donor catalog. Cannot change anything.",
-  partner: "Clinic or agency staff. Anonymous donor catalog only.",
-  parent: "Intended parent. Anonymous donor catalog only.",
+  viewer: "Read-only access to every site's applications and messages. Cannot change anything.",
 };
 
 export type Permission =
@@ -47,7 +45,7 @@ export type Permission =
 
 /** Human labels for the Team page's permission table. */
 export const PERMISSION_LABELS: Record<Permission, string> = {
-  view_applications: "See all applications (incl. contact info & photos)",
+  view_applications: "See every site's applications and messages (incl. contact info & photos)",
   edit_applications: "Decide (next step / decline), change status, notes, messages",
   export: "Export CSV",
   delete_applicant: "Delete an applicant's data",
@@ -55,7 +53,9 @@ export const PERMISSION_LABELS: Record<Permission, string> = {
   manage_admins: "Grant or remove Admin access",
   view_catalog: "Anonymous donor catalog",
 };
-export const PERMISSIONS = Object.keys(PERMISSION_LABELS) as Permission[];
+export const PERMISSIONS = (Object.keys(PERMISSION_LABELS) as Permission[]).filter(
+  (p) => p !== "view_catalog",
+);
 
 const MATRIX: Record<Role, readonly Permission[]> = {
   applicant: [],
@@ -92,11 +92,9 @@ export function can(role: Role | null | undefined, perm: Permission): boolean {
 
 export const isStaff = (role: Role | null | undefined) => can(role, "view_applications");
 
-/** Where a role lands after signing in. */
-export function homeFor(role: Role): "/admin" | "/catalog" | "/portal" {
-  if (isStaff(role)) return "/admin";
-  if (can(role, "view_catalog")) return "/catalog";
-  return "/portal";
+/** Where a role lands after signing in (the inbox only has staff pages). */
+export function homeFor(_role: Role): "/admin" {
+  return "/admin";
 }
 
 /** The sign-in page for a role (used in invitation emails). */
@@ -105,20 +103,13 @@ export function loginFor(role: Role): string {
 }
 
 /** The sign-in page that matches a destination path. */
-export function loginForPath(path: string): string {
-  if (path.startsWith("/admin")) return "/admin/login";
-  if (path.startsWith("/catalog")) return "/catalog/login";
-  return "/portal/login";
+export function loginForPath(_path: string): string {
+  return "/admin/login";
 }
 
-/**
- * May this role open this path? Unknown/public paths are allowed. The donor
- * portal is open to every signed-in account: one email can be both staff and
- * a donor, and the portal only ever shows that person's own application.
- */
+/** May this role open this path? Everything in the inbox is staff-only. */
 export function allowedPath(role: Role, path: string): boolean {
   if (path.startsWith("/admin")) return isStaff(role);
-  if (path.startsWith("/catalog")) return can(role, "view_catalog");
   return true;
 }
 

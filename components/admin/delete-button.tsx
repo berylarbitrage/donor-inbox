@@ -1,5 +1,7 @@
 "use client";
 
+import { useSite } from "@/components/admin/site-context";
+import { siteApi, sitePath } from "@/config/sites";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -8,6 +10,7 @@ import { Input } from "@/components/ui/input";
 /** "Delete all applicant data" with a typed confirmation dialog. */
 export function DeleteApplicantButton({ id, name }: { id: string; name: string }) {
   const router = useRouter();
+  const site = useSite();
   const dialog = useRef<HTMLDialogElement>(null);
   const [typed, setTyped] = useState("");
   const [busy, setBusy] = useState(false);
@@ -15,11 +18,13 @@ export function DeleteApplicantButton({ id, name }: { id: string; name: string }
 
   const run = async () => {
     setBusy(true);
-    const res = await fetch(`/api/admin/applications/${id}?confirm=DELETE`, { method: "DELETE" });
+    const res = await fetch(siteApi(site.key, `/applications/${id}?confirm=DELETE`), {
+      method: "DELETE",
+    });
     setBusy(false);
     if (res.ok) {
       dialog.current?.close();
-      router.push("/admin");
+      router.push(sitePath(site.key));
       router.refresh();
     } else {
       const j = (await res.json().catch(() => ({}))) as { error?: string };

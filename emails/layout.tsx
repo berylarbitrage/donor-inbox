@@ -1,18 +1,27 @@
 import { Body, Container, Head, Hr, Html, Preview, Section, Text } from "@react-email/components";
-import { DISCLAIMER, SITE } from "@/config/site";
 import { emailLabel } from "@/lib/email-label";
+import { currentEmailBrand } from "@/lib/email-brand";
 
+const DISCLAIMER =
+  "This email does not provide medical advice. Final eligibility is determined by our partner medical providers.";
+
+/**
+ * Shared email frame. The brand (name, colour, contact address) is the donor
+ * site the email is sent for — set by sendEmailResult({ site }) — or the
+ * inbox itself for sign-in and invitation emails.
+ */
 export function EmailLayout({ preview, children }: { preview: string; children: React.ReactNode }) {
   const label = emailLabel();
+  const brand = currentEmailBrand();
   return (
     <Html lang="en">
       <Head />
       <Preview>{preview}</Preview>
       <Body
         style={{
-          backgroundColor: "#F6EFE2",
-          fontFamily: "Lora, Georgia, 'Times New Roman', serif",
-          color: "#3C2A2A",
+          backgroundColor: "#F5F5F2",
+          fontFamily: "Helvetica, Arial, sans-serif",
+          color: "#222222",
         }}
       >
         <Container style={{ maxWidth: 560, margin: "0 auto", padding: "32px 24px" }}>
@@ -29,36 +38,41 @@ export function EmailLayout({ preview, children }: { preview: string; children: 
                 fontWeight: 700,
               }}
             >
-              {label} — sent by the preview site, not the live site.
+              {label} — sent by a preview copy, not the live system.
             </Text>
           )}
           <Text
             style={{
-              fontSize: 26,
-              fontFamily: "Pacifico, 'Brush Script MT', cursive",
-              color: "#C0485B",
+              fontSize: 22,
+              fontWeight: 700,
+              color: brand.color,
               textAlign: "center",
-              borderBottom: "2px dashed #8AA37F",
+              borderBottom: `3px solid ${brand.color}`,
               paddingBottom: 14,
             }}
           >
-            {SITE.brand}
+            {brand.name}
           </Text>
           <Section
             style={{
-              backgroundColor: "#FFFAF2",
-              border: "2px dashed #8AA37F",
-              borderRadius: 18,
+              backgroundColor: "#FFFFFF",
+              border: "1px solid #E2E2DC",
+              borderRadius: 12,
               padding: 24,
             }}
           >
             {children}
           </Section>
-          <Hr style={{ borderColor: "#DCCDB4", borderStyle: "dashed", margin: "24px 0" }} />
-          <Text style={{ fontSize: 12, color: "#6B5450" }}>
-            {SITE.brand} · {SITE.contactEmail}
-            <br />
-            {DISCLAIMER}
+          <Hr style={{ borderColor: "#E2E2DC", margin: "24px 0" }} />
+          <Text style={{ fontSize: 12, color: "#666666" }}>
+            {brand.name}
+            {brand.contactEmail ? ` · ${brand.contactEmail}` : ""}
+            {brand.donorFacing && (
+              <>
+                <br />
+                {DISCLAIMER}
+              </>
+            )}
           </Text>
         </Container>
       </Body>
@@ -66,15 +80,17 @@ export function EmailLayout({ preview, children }: { preview: string; children: 
   );
 }
 
+/** Button style in the current brand colour (read while the email renders). */
 export const button = {
-  backgroundColor: "#C0485B",
+  get backgroundColor() {
+    return currentEmailBrand().color;
+  },
   color: "#FFFFFF",
-  borderRadius: 14,
-  border: "2px dashed #F3C6CE",
+  borderRadius: 10,
   padding: "14px 28px",
   fontWeight: 700,
-  fontFamily: "'Nunito Sans', Helvetica, Arial, sans-serif",
+  fontFamily: "Helvetica, Arial, sans-serif",
   fontSize: 15,
   textDecoration: "none",
   display: "inline-block",
-} as const;
+};

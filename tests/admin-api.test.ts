@@ -21,6 +21,13 @@ vi.mock("@/lib/supabase/server", () => ({
       from: db.from.bind(db),
     }),
 }));
+// Donor site "commonthread" -> the same fake DB.
+vi.mock("@/lib/sites", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@/lib/sites")>();
+  return { ...real, siteDb: () => db, siteActorId: async () => null };
+});
+process.env.SITE_COMMONTHREAD_SUPABASE_URL = "http://localhost:54321";
+process.env.SITE_COMMONTHREAD_SERVICE_ROLE_KEY = "service";
 vi.mock("@/lib/supabase/admin", () => ({
   createAdminClient: () => db,
   PHOTO_BUCKET: "donor-photos",
@@ -31,8 +38,8 @@ process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "anon";
 process.env.SUPABASE_SERVICE_ROLE_KEY = "service";
 
 const { requireStaff } = await import("@/lib/auth");
-const { PATCH } = await import("@/app/api/admin/applications/[id]/route");
-const { GET: exportCsv } = await import("@/app/api/admin/export/route");
+const { PATCH } = await import("@/app/api/admin/s/[site]/applications/[id]/route");
+const { GET: exportCsv } = await import("@/app/api/admin/s/[site]/export/route");
 const { PATCH: teamPatch, DELETE: teamDelete } = await import("@/app/api/admin/team/[id]/route");
 
 const OWNER = "aaaaaaaa-0000-4000-8000-000000000001";
@@ -49,6 +56,7 @@ const teamReq = (id: string, method: "PATCH" | "DELETE", body?: unknown) =>
   );
 
 const APP_ID = "11111111-1111-4111-8111-111111111111";
+const siteCtx = { params: Promise.resolve({ site: "commonthread" }) };
 let ip = 0;
 const patch = (body: unknown) =>
   PATCH(
@@ -57,7 +65,7 @@ const patch = (body: unknown) =>
       headers: { "content-type": "application/json", "x-forwarded-for": `10.1.0.${++ip}` },
       body: JSON.stringify(body),
     }),
-    { params: Promise.resolve({ id: APP_ID }) },
+    { params: Promise.resolve({ site: "commonthread", id: APP_ID }) },
   );
 
 beforeEach(() => {
@@ -114,7 +122,9 @@ describe("admin access control", () => {
   it("admin APIs return 404 to non-admins", async () => {
     currentUser = { id: "user-1", email: "u@x.com" };
     expect((await patch({ status: "contacted" })).status).toBe(404);
-    expect((await exportCsv(new Request("http://x/api/admin/export"))).status).toBe(404);
+    expect(
+      (await exportCsv(new Request("http://x/api/admin/s/commonthread/export"), siteCtx)).status,
+    ).toBe(404);
     expect(db.tables.applications![0]!.status).toBe("new");
   });
 });
@@ -134,13 +144,17 @@ describe("staff roles", () => {
     currentUser = { id: "coord-1", email: "c@x.com" };
     expect((await patch({ status: "contacted" })).status).toBe(200);
     expect(db.tables.applications![0]!.status).toBe("contacted");
-    expect((await exportCsv(new Request("http://x/api/admin/export"))).status).toBe(404);
+    expect(
+      (await exportCsv(new Request("http://x/api/admin/s/commonthread/export"), siteCtx)).status,
+    ).toBe(404);
   });
   it("viewer is read-only: cannot change status, add notes or export", async () => {
     currentUser = { id: "viewer-1", email: "v@x.com" };
     expect((await patch({ status: "contacted" })).status).toBe(404);
     expect((await patch({ note: "hi" })).status).toBe(404);
-    expect((await exportCsv(new Request("http://x/api/admin/export"))).status).toBe(404);
+    expect(
+      (await exportCsv(new Request("http://x/api/admin/s/commonthread/export"), siteCtx)).status,
+    ).toBe(404);
     expect(db.tables.applications![0]!.status).toBe("new");
     expect(db.tables.admin_notes).toEqual([]);
   });
@@ -151,27 +165,43 @@ describe("admin actions", () => {
     currentUser = { id: "admin-1", email: "a@x.com" };
   });
 
-  it("changing status writes to audit_log", async () => {
+  it("changing status writes to the site's audit_log, naming the inbox user", async () => {
     const res = await patch({ status: "contacted" });
     expect(res.status).toBe(200);
     expect(db.tables.applications![0]!.status).toBe("contacted");
+    // No account with this email in the site's project -> actor_id empty, email in meta.
     expect(db.tables.audit_log).toEqual([
       expect.objectContaining({
-        actor_id: "admin-1",
+        actor_id: null,
         action: "update_status",
         target_id: APP_ID,
-        meta: { from: "new", to: "contacted" },
+        meta: { from: "new", to: "contacted", by: "a@x.com", via: "inbox" },
       }),
     ]);
   });
 
-  it("adding a note stores the author and audits it", async () => {
+  it("adding a note stores it and audits it with the note id and author email", async () => {
     await patch({ note: "Called, left voicemail" });
-    expect(db.tables.admin_notes![0]).toMatchObject({
-      author_id: "admin-1",
-      body: "Called, left voicemail",
-    });
-    expect(db.tables.audit_log!.map((a) => a.action)).toEqual(["add_note"]);
+    const note = db.tables.admin_notes![0]!;
+    expect(note).toMatchObject({ author_id: null, body: "Called, left voicemail" });
+    expect(db.tables.audit_log).toEqual([
+      expect.objectContaining({
+        action: "add_note",
+        meta: { note_id: note.id, by: "a@x.com", via: "inbox" },
+      }),
+    ]);
+  });
+
+  it("unknown or unconnected sites are 404", async () => {
+    const res = await PATCH(
+      new Request(`http://x/api/admin/s/nope/applications/${APP_ID}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json", "x-forwarded-for": "10.9.9.9" },
+        body: JSON.stringify({ status: "contacted" }),
+      }),
+      { params: Promise.resolve({ site: "sterling", id: APP_ID }) },
+    );
+    expect(res.status).toBe(404);
   });
 
   it("rejects invalid statuses", async () => {
@@ -179,7 +209,10 @@ describe("admin actions", () => {
   });
 
   it("CSV export excludes health fields and is audited", async () => {
-    const res = await exportCsv(new Request("http://x/api/admin/export?type=egg"));
+    const res = await exportCsv(
+      new Request("http://x/api/admin/s/commonthread/export?type=egg"),
+      siteCtx,
+    );
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toContain("text/csv");
     const csv = await res.text();

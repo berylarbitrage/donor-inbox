@@ -1,6 +1,5 @@
 import { Button, Heading, Text } from "@react-email/components";
 import { EmailLayout, button } from "./layout";
-import { SITE } from "@/config/site";
 
 /** Staff moved the applicant to the next step: create a password, then the full application. */
 export default function NextStepEmail({
@@ -9,12 +8,14 @@ export default function NextStepEmail({
   registerUrl = "https://example.com/register?t=example",
   note,
   validDays = 14,
+  loginUrl = "https://example.com/portal/login",
 }: {
   firstName?: string;
   donorType?: "egg" | "sperm";
   registerUrl?: string;
   note?: string;
   validDays?: number;
+  loginUrl?: string;
 }) {
   return (
     <EmailLayout preview="Good news — you're invited to the next step">
@@ -43,7 +44,7 @@ export default function NextStepEmail({
       </Button>
       <Text style={{ fontSize: 13, color: "#6A5C77" }}>
         This link is personal to you, works once, and is valid for {validDays} days. After
-        you&apos;ve created your password, sign in any time at {SITE.domain}/portal/login.
+        you&apos;ve created your password, sign in any time at {loginUrl}.
       </Text>
     </EmailLayout>
   );

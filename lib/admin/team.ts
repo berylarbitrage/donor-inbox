@@ -75,7 +75,7 @@ export async function inviteMember(email: string, role: AssignableRole) {
   }
   const sent = await sendEmailResult({
     to: email,
-    subject: `Your ${SITE.brand} access`,
+    subject: `Your ${SITE.brand} access (all donor websites)`,
     react: createElement(InviteEmail, {
       url,
       setPassword,

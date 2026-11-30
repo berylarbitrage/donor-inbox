@@ -2,11 +2,9 @@ import "server-only";
 import { createElement } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { sendEmailResult } from "@/lib/email";
-import { env } from "@/lib/env";
-import { SITE, siteUrl } from "@/config/site";
 import { fillTemplate } from "@/lib/messages/templates";
 import CoordinatorMessageEmail from "@/emails/coordinator-message";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { siteLink, type Site } from "@/lib/sites";
 import { linkAttachments, signedAttachmentLinks } from "@/lib/messages/attachments";
 
 export interface MessageTarget {
@@ -16,24 +14,29 @@ export interface MessageTarget {
   user_id: string | null;
 }
 
-export function templateVars(app: MessageTarget): Record<string, string> {
+export function templateVars(site: Site, app: MessageTarget): Record<string, string> {
   return {
     firstName: app.first_name,
-    brand: SITE.brand,
-    portalUrl: app.user_id ? siteUrl("/portal") : siteUrl("/portal/login"),
+    brand: site.name,
+    portalUrl: app.user_id ? siteLink(site, "/portal") : siteLink(site, "/portal/login"),
   };
 }
 
-/** Store an outbound message, email it, and record the delivery result. */
+/**
+ * Store an outbound message in the site's database, email it as that site,
+ * and record the delivery result. `authorId` is the author's account in the
+ * site's project (or null), `uploaderId` whoever uploaded the attachments.
+ */
 export async function sendCoordinatorMessage(
+  site: Site,
   db: SupabaseClient,
   app: MessageTarget,
-  authorId: string,
+  authorId: string | null,
   rawSubject: string,
   rawBody: string,
   attachmentIds: string[] = [],
 ) {
-  const vars = templateVars(app);
+  const vars = templateVars(site, app);
   const subject = fillTemplate(rawSubject, vars).trim();
   const body = fillTemplate(rawBody, vars).trim();
 
@@ -45,14 +48,13 @@ export async function sendCoordinatorMessage(
   if (error || !row) throw error ?? new Error("message insert failed");
 
   // Files/pictures the coordinator attached: link them and send them along.
-  const service = createAdminClient();
-  const files = await linkAttachments(service, {
+  const files = await linkAttachments(db, {
     applicationId: app.id,
     userId: authorId,
     messageId: row.id as string,
     ids: attachmentIds,
   });
-  const attachments = await signedAttachmentLinks(service, files);
+  const attachments = await signedAttachmentLinks(db, files);
 
   const result = await sendEmailResult({
     to: app.email,
@@ -60,10 +62,11 @@ export async function sendCoordinatorMessage(
     react: createElement(CoordinatorMessageEmail, {
       subject,
       body,
-      portalUrl: app.user_id ? siteUrl("/portal") : undefined,
+      portalUrl: app.user_id ? siteLink(site, "/portal") : undefined,
     }),
-    replyTo: env("ADMIN_NOTIFY_EMAIL") ?? SITE.contactEmail,
+    replyTo: site.replyTo,
     attachments,
+    site,
   });
   await db
     .from("messages")

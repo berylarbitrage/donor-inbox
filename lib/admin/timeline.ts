@@ -57,7 +57,7 @@ export function buildTimeline(opts: {
           at: a.created_at,
           title: m.resend ? "Registration link re-sent" : "Moved to next step",
           detail: emailNote(m),
-          by: who(a.actor_id),
+          by: who(a.actor_id) ?? (typeof a.meta?.by === "string" ? a.meta.by : undefined),
           tone: m.email === "failed" ? "bad" : "good",
         });
         break;
@@ -66,7 +66,7 @@ export function buildTimeline(opts: {
           at: a.created_at,
           title: "Declined",
           detail: m.email === "sent" ? "Letter emailed" : emailNote(m),
-          by: who(a.actor_id),
+          by: who(a.actor_id) ?? (typeof a.meta?.by === "string" ? a.meta.by : undefined),
           tone: "bad",
         });
         break;
@@ -75,7 +75,7 @@ export function buildTimeline(opts: {
           at: a.created_at,
           title: "Approved for screening",
           detail: m.email === "sent" ? "Message emailed to the applicant" : emailNote(m),
-          by: who(a.actor_id),
+          by: who(a.actor_id) ?? (typeof a.meta?.by === "string" ? a.meta.by : undefined),
           tone: m.email === "failed" ? "bad" : "good",
         });
         break;
@@ -93,7 +93,7 @@ export function buildTimeline(opts: {
         ev.push({
           at: a.created_at,
           title: "Marked “no reply needed”",
-          by: who(a.actor_id),
+          by: who(a.actor_id) ?? (typeof a.meta?.by === "string" ? a.meta.by : undefined),
           tone: "neutral",
         });
         break;
@@ -105,11 +105,15 @@ export function buildTimeline(opts: {
           at: a.created_at,
           title: `Status: ${label(m.from)} → ${label(m.to)}`,
           detail: m.auto ? "Automatic (first message sent)" : undefined,
-          by: who(a.actor_id),
+          by: who(a.actor_id) ?? (typeof a.meta?.by === "string" ? a.meta.by : undefined),
         });
         break;
       case "add_note":
-        ev.push({ at: a.created_at, title: "Internal note added", by: who(a.actor_id) });
+        ev.push({
+          at: a.created_at,
+          title: "Internal note added",
+          by: who(a.actor_id) ?? (typeof a.meta?.by === "string" ? a.meta.by : undefined),
+        });
         break;
     }
   }

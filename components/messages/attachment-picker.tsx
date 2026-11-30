@@ -2,7 +2,8 @@
 
 import { useRef, useState } from "react";
 import { FileText, Paperclip, X } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
+import { useSite } from "@/components/admin/site-context";
+import { siteApi } from "@/config/sites";
 import {
   ATTACHMENT_ACCEPT,
   ATTACHMENT_LIMITS,
@@ -15,9 +16,9 @@ import { Button } from "@/components/ui/button";
 import { HEIC_HINT, withKnownType } from "@/lib/file-type";
 
 /**
- * "Attach files or pictures" for a message box. Files upload straight away;
- * the parent sends the returned ids with the message.
- * `applicationId` is only passed by staff (applicants attach to their own).
+ * "Attach files or pictures" for a message box. Files upload straight away
+ * (to the donor site's storage, via a one-time signed URL); the parent sends
+ * the returned ids with the message.
  */
 export function AttachmentPicker({
   value,
@@ -28,20 +29,21 @@ export function AttachmentPicker({
 }: {
   value: AttachmentInfo[];
   onChange: (next: AttachmentInfo[]) => void;
-  applicationId?: string;
+  applicationId: string;
   disabled?: boolean;
   onBusyChange?: (busy: boolean) => void;
 }) {
+  const site = useSite();
   const input = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const room = ATTACHMENT_LIMITS.maxCount - value.length - uploading;
 
   const post = async (body: Record<string, unknown>) => {
-    const res = await fetch("/api/attachments", {
+    const res = await fetch(siteApi(site.key, "/attachments"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...body, ...(applicationId ? { applicationId } : {}) }),
+      body: JSON.stringify({ ...body, applicationId }),
     });
     return { res, j: (await res.json().catch(() => ({}))) as Record<string, unknown> };
   };
@@ -54,10 +56,12 @@ export function AttachmentPicker({
       throw new Error(`${file.name}: ${ATTACHMENT_TYPE_ERROR}`);
     const s = await post({ action: "sign", contentType: file.type, size: file.size });
     if (!s.res.ok) throw new Error(String(s.j.error ?? "Upload failed"));
-    const { error: upErr } = await createClient()
-      .storage.from("donor-photos")
-      .uploadToSignedUrl(String(s.j.path), String(s.j.token), file, { contentType: file.type });
-    if (upErr) throw new Error(`${file.name}: upload failed. Please try again.`);
+    const up = await fetch(String(s.j.signedUrl), {
+      method: "PUT",
+      headers: { "Content-Type": file.type, "x-upsert": "false" },
+      body: file,
+    }).catch(() => null);
+    if (!up?.ok) throw new Error(`${file.name}: upload failed. Please try again.`);
     const c = await post({ action: "confirm", path: s.j.path, fileName: file.name });
     if (!c.res.ok) throw new Error(String(c.j.error ?? "Upload failed"));
     return c.j.attachment as AttachmentInfo;

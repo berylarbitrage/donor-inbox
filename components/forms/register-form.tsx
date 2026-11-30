@@ -42,13 +42,9 @@ export function RegisterForm({
       setBusy(false);
       return setError(j.error ?? "Something went wrong. Please try again.");
     }
-    const next = j.next ?? "/portal";
+    const next = j.next ?? "/admin";
     // If automatic sign-in didn't work, go to the right sign-in page.
-    window.location.assign(
-      j.signedIn
-        ? next
-        : `${next.startsWith("/admin") ? "/admin/login" : "/portal/login"}?next=${encodeURIComponent(next)}`,
-    );
+    window.location.assign(j.signedIn ? next : `/admin/login?next=${encodeURIComponent(next)}`);
   };
 
   return (

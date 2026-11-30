@@ -34,7 +34,7 @@ export default async function TeamPage() {
         <h2 className="mb-1 font-sans text-lg font-semibold">Invite someone</h2>
         <p className="text-muted mb-4 text-sm">
           They get an email with a link to create their password (valid 14 days, works once). Staff
-          then sign in at /admin/login; partners and intended parents at /catalog/login.
+          then sign in at /admin/login and can work every connected donor site.
         </p>
         <InviteForm roles={roles} />
       </Card>

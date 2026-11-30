@@ -74,14 +74,25 @@ describe("create-your-password links", () => {
     expect(JSON.stringify(row)).not.toContain(secretOf(url));
   });
 
-  it("sets the password, signs in, and can only be used once", async () => {
+  it("does not accept applicant links (those belong to the donor sites)", async () => {
     const url = await setup.createSetupLink({
       userId: "user-1",
       purpose: "applicant",
       nextPath: "/portal/application",
     });
     const res = await register(secretOf(url), "Sunny-Garden-42");
-    expect(await res.json()).toEqual({ ok: true, next: "/portal/application", signedIn: true });
+    expect(res.status).toBe(410);
+    expect(passwords.size).toBe(0);
+  });
+
+  it("sets the password, signs in, and can only be used once", async () => {
+    const url = await setup.createSetupLink({
+      userId: "user-1",
+      purpose: "team",
+      nextPath: "/admin",
+    });
+    const res = await register(secretOf(url), "Sunny-Garden-42");
+    expect(await res.json()).toEqual({ ok: true, next: "/admin", signedIn: true });
     expect(passwords.get("user-1")).toBe("Sunny-Garden-42");
     expect(signIns).toEqual(["jane@example.com"]);
     const again = await register(secretOf(url), "Another-Pass-99");

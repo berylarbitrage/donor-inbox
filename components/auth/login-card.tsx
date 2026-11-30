@@ -35,7 +35,7 @@ export function LoginCard({
             <Icon className="size-5" aria-hidden />
           </span>
           <div>
-            <p className="font-script text-thread text-xl">{SITE.brand}</p>
+            <p className="text-primary text-xl font-bold">{SITE.brand}</p>
             <p className="thread-label text-muted">{area}</p>
           </div>
         </div>

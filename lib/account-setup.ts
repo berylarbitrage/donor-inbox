@@ -2,6 +2,7 @@ import "server-only";
 import { createHash, randomBytes } from "node:crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { siteUrl } from "@/config/site";
+import { siteDb, siteLink, type Site } from "@/lib/sites";
 
 /**
  * One-time "create your password" links.
@@ -27,26 +28,32 @@ export function hashSetupSecret(secret: string): string {
   return createHash("sha256").update(secret).digest("hex");
 }
 
-/** Create a link for `userId` and return its URL (/register?t=...). */
+/**
+ * Create a link for `userId` and return its URL (/register?t=...).
+ * With `site`, the token is stored in that donor site's database and the link
+ * points at the donor site's own /register page (applicant next step);
+ * without, it's an inbox team invitation.
+ */
 export async function createSetupLink(opts: {
   userId: string;
   purpose: SetupPurpose;
   nextPath: string;
   applicationId?: string | null;
+  site?: Site;
 }): Promise<string> {
   const secret = randomBytes(32).toString("base64url");
-  const { error } = await createAdminClient()
-    .from("account_setup_tokens")
-    .insert({
-      token_hash: hashSetupSecret(secret),
-      user_id: opts.userId,
-      purpose: opts.purpose,
-      next_path: opts.nextPath,
-      application_id: opts.applicationId ?? null,
-      expires_at: new Date(Date.now() + LINK_TTL_DAYS * 86_400_000).toISOString(),
-    });
+  const db = opts.site ? siteDb(opts.site) : createAdminClient();
+  const { error } = await db.from("account_setup_tokens").insert({
+    token_hash: hashSetupSecret(secret),
+    user_id: opts.userId,
+    purpose: opts.purpose,
+    next_path: opts.nextPath,
+    application_id: opts.applicationId ?? null,
+    expires_at: new Date(Date.now() + LINK_TTL_DAYS * 86_400_000).toISOString(),
+  });
   if (error) throw error;
-  return siteUrl(`/register?t=${encodeURIComponent(secret)}`);
+  const path = `/register?t=${encodeURIComponent(secret)}`;
+  return opts.site ? siteLink(opts.site, path) : siteUrl(path);
 }
 
 export type LookupResult =

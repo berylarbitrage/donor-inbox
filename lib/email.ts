@@ -6,8 +6,15 @@ import { env } from "@/lib/env";
 import { log } from "@/lib/log";
 import { SITE } from "@/config/site";
 import { emailLabel } from "@/lib/email-label";
+import type { Site } from "@/lib/sites";
+import { INBOX_BRAND, withEmailBrand, type EmailBrand } from "@/lib/email-brand";
 
-let client: Resend | null = null;
+const clients = new Map<string, Resend>();
+const resendFor = (key: string) => {
+  let c = clients.get(key);
+  if (!c) clients.set(key, (c = new Resend(key)));
+  return c;
+};
 
 export interface SendResult {
   ok: boolean;
@@ -23,17 +30,28 @@ export async function sendEmailResult(opts: {
   replyTo?: string;
   /** Files Resend fetches from these (signed) URLs and attaches. */
   attachments?: { filename: string; path: string }[];
+  /** Send as this donor site (its name, sender address and Resend key). Omit for inbox emails. */
+  site?: Site;
 }): Promise<SendResult> {
-  const key = env("RESEND_API_KEY");
+  const site = opts.site;
+  const key = site ? site.resendKey : env("RESEND_API_KEY");
   if (!key) {
-    log.info("email skipped (RESEND_API_KEY not set)", { subjectLine: opts.subject });
-    return { ok: false, error: "RESEND_API_KEY is not set" };
+    log.info("email skipped (no Resend API key)", { subjectLine: opts.subject, site: site?.key });
+    return {
+      ok: false,
+      error: site
+        ? `No Resend key for ${site.name} (set ${"SITE_" + site.key.toUpperCase()}_RESEND_API_KEY or RESEND_API_KEY)`
+        : "RESEND_API_KEY is not set",
+    };
   }
-  client ??= new Resend(key);
-  const from = emailFrom();
+  const client = resendFor(key);
+  const from = emailFrom(site);
+  const brand: EmailBrand = site
+    ? { name: site.name, contactEmail: site.contactEmail, color: site.color, donorFacing: true }
+    : INBOX_BRAND;
   try {
-    const html = await render(opts.react);
-    const text = await render(opts.react, { plainText: true });
+    const html = await withEmailBrand(brand, () => render(opts.react));
+    const text = await withEmailBrand(brand, () => render(opts.react, { plainText: true }));
     const { error } = await client.emails.send({
       from,
       to: opts.to,
@@ -66,6 +84,7 @@ export async function sendEmail(opts: {
   subject: string;
   react: ReactElement;
   replyTo?: string;
+  site?: Site;
 }): Promise<boolean> {
   return (await sendEmailResult(opts)).ok;
 }
@@ -83,16 +102,17 @@ export function labelSubject(subject: string): string {
  * "Good Beginnings Club PREVIEW") and the address from EMAIL_FROM
  * ("hello@x.com" or "Any Name <hello@x.com>").
  */
-export function emailFrom(): string {
-  const configured = env("EMAIL_FROM")?.trim();
+export function emailFrom(site?: Site): string {
+  const configured = (site ? site.emailFrom : env("EMAIL_FROM"))?.trim();
   const address = configured?.match(/<([^>]+)>/)?.[1]?.trim() ?? configured;
   const label = emailLabel();
-  return `${SITE.brand}${label ? ` ${label}` : ""} <${address || "onboarding@resend.dev"}>`;
+  const name = site ? site.name : SITE.brand;
+  return `${name}${label ? ` ${label}` : ""} <${address || "onboarding@resend.dev"}>`;
 }
 
 /** Domain part of the configured sender, e.g. "commonthreaddonors.com". */
-export function emailFromDomain(): string | null {
-  const m = /@([^>\s]+)>?\s*$/.exec(emailFrom());
+export function emailFromDomain(site?: Site): string | null {
+  const m = /@([^>\s]+)>?\s*$/.exec(emailFrom(site));
   return m ? m[1]!.toLowerCase() : null;
 }
 
@@ -100,13 +120,14 @@ export function emailFromDomain(): string | null {
  * Ask Resend whether the sender's domain is verified. Returns null when the
  * API key can't list domains (e.g. a "sending access" restricted key).
  */
-export async function senderDomainStatus(): Promise<{ domain: string; status: string } | null> {
-  const key = env("RESEND_API_KEY");
-  const domain = emailFromDomain();
+export async function senderDomainStatus(
+  site?: Site,
+): Promise<{ domain: string; status: string } | null> {
+  const key = site ? site.resendKey : env("RESEND_API_KEY");
+  const domain = emailFromDomain(site);
   if (!key || !domain) return null;
-  client ??= new Resend(key);
   try {
-    const { data, error } = await client.domains.list();
+    const { data, error } = await resendFor(key).domains.list();
     if (error || !data) return null;
     const list = (Array.isArray(data) ? data : ((data as { data?: unknown[] }).data ?? [])) as {
       name: string;

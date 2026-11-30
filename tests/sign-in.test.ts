@@ -8,7 +8,6 @@ vi.mock("@/lib/auth-links", () => ({ findUserIdByEmail, createMagicLink }));
 vi.mock("@/lib/email", () => ({ sendEmailResult, emailFrom: () => "GBC <hi@gbc.test>" }));
 
 const { sendSignInLink } = await import("@/lib/sign-in");
-const { validSetupToken } = await import("@/lib/setup-access");
 
 const ENV = {
   NEXT_PUBLIC_SUPABASE_URL: "https://p.supabase.co",
@@ -22,7 +21,7 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 afterEach(() => {
-  for (const k of [...Object.keys(ENV), "SETUP_CHECK_TOKEN"]) delete process.env[k];
+  for (const k of Object.keys(ENV)) delete process.env[k];
 });
 
 describe("sendSignInLink", () => {
@@ -56,15 +55,5 @@ describe("sendSignInLink", () => {
       status: "error",
       error: expect.stringContaining("user_id_by_email"),
     });
-  });
-});
-
-describe("validSetupToken", () => {
-  it("requires the env var and an exact match", () => {
-    expect(validSetupToken("abc")).toBe(false);
-    process.env.SETUP_CHECK_TOKEN = "abc";
-    expect(validSetupToken("abc")).toBe(true);
-    expect(validSetupToken("abd")).toBe(false);
-    expect(validSetupToken(null)).toBe(false);
   });
 });

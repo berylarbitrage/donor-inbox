@@ -14,6 +14,13 @@ vi.mock("@/lib/supabase/server", () => ({
       from: db.from.bind(db),
     }),
 }));
+// Donor site "commonthread" -> the same fake DB.
+vi.mock("@/lib/sites", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@/lib/sites")>();
+  return { ...real, siteDb: () => db, siteActorId: async () => null };
+});
+process.env.SITE_COMMONTHREAD_SUPABASE_URL = "http://localhost:54321";
+process.env.SITE_COMMONTHREAD_SERVICE_ROLE_KEY = "service";
 vi.mock("@/lib/supabase/admin", () => ({
   createAdminClient: () => db,
   PHOTO_BUCKET: "donor-photos",
@@ -46,7 +53,7 @@ process.env.NEXT_PUBLIC_SUPABASE_URL = "http://localhost:54321";
 process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "anon";
 process.env.SUPABASE_SERVICE_ROLE_KEY = "service";
 
-const { POST } = await import("@/app/api/admin/applications/[id]/decision/route");
+const { POST } = await import("@/app/api/admin/s/[site]/applications/[id]/decision/route");
 
 const APP_ID = "11111111-1111-4111-8111-111111111111";
 let ip = 0;
@@ -57,7 +64,7 @@ const decide = (payload: Record<string, unknown>, id = APP_ID) =>
       headers: { "content-type": "application/json", "x-forwarded-for": `10.9.0.${++ip}` },
       body: JSON.stringify(payload),
     }),
-    { params: Promise.resolve({ id }) },
+    { params: Promise.resolve({ site: "commonthread", id }) },
   );
 const app = () => db.tables.applications![0]!;
 const letter = {
@@ -178,7 +185,7 @@ describe("approve for screening", () => {
   };
 
   it("moves to Screening, messages the applicant and copies the team", async () => {
-    process.env.ADMIN_NOTIFY_EMAIL = "team@x.com";
+    process.env.SITE_COMMONTHREAD_REPLY_TO = "team@x.com";
     app().status = "full_app_submitted";
     const res = await decide(msg);
     expect(await res.json()).toMatchObject({ ok: true, emailed: true });
@@ -188,7 +195,7 @@ describe("approve for screening", () => {
     expect(sent[0]!.body).toContain("background check");
     expect(db.tables.messages![0]).toMatchObject({ direction: "outbound", email_status: "sent" });
     expect(db.tables.audit_log![0]).toMatchObject({ action: "decision_screening" });
-    delete process.env.ADMIN_NOTIFY_EMAIL;
+    delete process.env.SITE_COMMONTHREAD_REPLY_TO;
   });
 
   it("can approve without a message", async () => {

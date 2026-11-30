@@ -20,7 +20,11 @@ export class FakeDb {
         error: null,
       }),
       createSignedUploadUrl: async (path: string) => ({
-        data: { path, token: `tok-${path}` },
+        data: {
+          path,
+          token: `tok-${path}`,
+          signedUrl: `https://cdn.test/upload/${path}?token=tok`,
+        },
         error: null,
       }),
       list: async (folder: string, opts?: { search?: string }) => ({
